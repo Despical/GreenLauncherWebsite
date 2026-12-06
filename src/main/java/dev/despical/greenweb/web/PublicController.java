@@ -18,6 +18,7 @@
 
 package dev.despical.greenweb.web;
 
+import dev.despical.greenweb.release.Release;
 import dev.despical.greenweb.release.ReleaseMarkdown;
 import dev.despical.greenweb.release.ReleaseService;
 
@@ -102,8 +103,30 @@ public class PublicController {
     @GetMapping("/changelog")
     String changelog(Model model) {
         model.addAttribute("activePage", "changelog");
-        model.addAttribute("releases", releases.publicReleases());
+        model.addAttribute(
+                "entries",
+                releases.publicReleases().stream().map(this::changelogEntry).toList());
         return "changelog";
+    }
+
+    /** A changelog card: the release, a short lead line, up to three highlights and the rest. */
+    public record ChangelogEntry(
+            Release release, String lead, List<String> highlights, int more, String search) {}
+
+    private ChangelogEntry changelogEntry(Release release) {
+        String summary = markdown.plain(release.summary());
+        var bullets = markdown.bullets(release.notes());
+        boolean hasBullets = !bullets.isEmpty();
+        // A one-word summary such as "Profiles" says nothing; keep it only when it is a sentence.
+        String lead = !hasBullets || summary.length() >= 40 ? summary : "";
+        var shown = bullets.subList(0, Math.min(3, bullets.size()));
+        return new ChangelogEntry(
+                release,
+                lead,
+                shown,
+                bullets.size() - shown.size(),
+                "v" + release.version() + " " + release.title() + " " + summary + " "
+                        + String.join(" ", bullets));
     }
 
     @GetMapping("/changelog/{version}")

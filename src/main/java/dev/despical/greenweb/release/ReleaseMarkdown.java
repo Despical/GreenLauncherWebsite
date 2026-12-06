@@ -18,10 +18,15 @@
 
 package dev.despical.greenweb.release;
 
+import org.commonmark.node.ListBlock;
+import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.text.TextContentRenderer;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Renders release Markdown while keeping embedded HTML and unsafe URLs inert. */
 @Component
@@ -38,5 +43,28 @@ public class ReleaseMarkdown {
 
     public String plain(String source) {
         return text.render(parser.parse(source == null ? "" : source)).strip();
+    }
+
+    /** Returns the plain text of every top-level bullet in the notes, in order. */
+    public List<String> bullets(String source) {
+        var items = new ArrayList<String>();
+        for (Node block = parser.parse(source == null ? "" : source).getFirstChild();
+                block != null;
+                block = block.getNext()) {
+            if (!(block instanceof ListBlock)) {
+                continue;
+            }
+            for (Node item = block.getFirstChild(); item != null; item = item.getNext()) {
+                Node first = item.getFirstChild();
+                if (first == null) {
+                    continue;
+                }
+                String line = text.render(first).strip().replaceAll("\\s+", " ");
+                if (!line.isEmpty()) {
+                    items.add(line);
+                }
+            }
+        }
+        return items;
     }
 }

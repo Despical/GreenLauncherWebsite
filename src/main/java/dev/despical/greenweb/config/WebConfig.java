@@ -22,9 +22,13 @@ import dev.despical.greenweb.web.LanguageRedirectInterceptor;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.time.Duration;
 
 /**
  * Registers cookie-based language selection and migration of legacy language URLs.
@@ -42,5 +46,28 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new LanguageRedirectInterceptor());
+    }
+
+    /**
+     * Spring Security marks every response as non-cacheable, which made browsers and Cloudflare
+     * re-download the large homepage artwork on each visit. Images and fonts are cached for a week;
+     * stylesheets and scripts are revalidated so deployments show up immediately.
+     */
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        var longLived = CacheControl.maxAge(Duration.ofDays(7)).cachePublic();
+        var revalidate = CacheControl.noCache().cachePublic();
+        registry.addResourceHandler("/images/**")
+                .addResourceLocations("classpath:/static/images/")
+                .setCacheControl(longLived);
+        registry.addResourceHandler("/fonts/**")
+                .addResourceLocations("classpath:/static/fonts/")
+                .setCacheControl(longLived);
+        registry.addResourceHandler("/css/**")
+                .addResourceLocations("classpath:/static/css/")
+                .setCacheControl(revalidate);
+        registry.addResourceHandler("/js/**")
+                .addResourceLocations("classpath:/static/js/")
+                .setCacheControl(revalidate);
     }
 }

@@ -14,8 +14,6 @@
                         Neler ekledik, neleri iyileştirdik? Green Launcher'ın yolculuğu burada.
                     </p>
                 </div>
-            </div>
-            <div class="changelog-toolbar">
                 <label class="search-field"
                     ><svg th:replace="~{fragments :: icon('search')}"></svg
                     ><input
@@ -27,9 +25,10 @@
             </div>
             <div class="timeline">
                 <article
-                    th:each="release,state : ${releases}"
+                    th:each="entry,state : ${entries}"
                     class="timeline-entry"
-                    th:attr="data-search=${'v' + release.version() + ' ' + release.title() + ' ' + release.summary()}"
+                    th:with="release=${entry.release()}"
+                    th:attr="data-search=${entry.search()}"
                 >
                     <div class="timeline-date">
                         <span class="timeline-dot"></span><strong th:text="${release.dateLabel()}"></strong
@@ -44,25 +43,27 @@
                                 ></a>
                             </h2>
                             <span class="badge" th:if="${state.first}" th:text="#{release.latest}"></span>
-                        </div>
-                        <p th:text="${@releaseMarkdown.plain(release.summary())}"></p>
-                        <div class="timeline-actions">
-                            <a class="text-link" th:href="@{/changelog/{v}(v=${release.version()})}"
-                                ><span th:text="#{release.read}"></span
-                                ><svg th:replace="~{fragments :: icon('arrow')}"></svg></a
-                            ><a
+                            <a
                                 th:if="${release.setup() != null}"
-                                class="text-link quiet-link"
+                                class="timeline-download"
                                 th:href="${release.setup().downloadUrl()}"
                                 ><svg th:replace="~{fragments :: icon('download')}"></svg
                                 ><span th:text="#{download.setup.action}"></span
                             ></a>
                         </div>
+                        <p class="timeline-lead" th:if="${!#strings.isEmpty(entry.lead())}" th:text="${entry.lead()}"></p>
+                        <ul class="timeline-highlights" th:if="${!#lists.isEmpty(entry.highlights())}">
+                            <li th:each="item : ${entry.highlights()}" th:text="${item}"></li>
+                        </ul>
+                        <a class="text-link timeline-more" th:href="@{/changelog/{v}(v=${release.version()})}"
+                            ><span th:text="#{release.more}"></span
+                            ><svg th:replace="~{fragments :: icon('arrow')}"></svg
+                        ></a>
                     </div>
                 </article>
             </div>
             <p id="search-empty" hidden class="empty-state" th:text="#{changelog.noResults}"></p>
-            <p th:if="${#lists.isEmpty(releases)}" class="empty-state" th:text="#{releases.empty}"></p>
+            <p th:if="${#lists.isEmpty(entries)}" class="empty-state" th:text="#{releases.empty}"></p>
         </main>
         <footer th:replace="~{fragments :: publicFooter}"></footer>
         <div th:replace="~{fragments :: siteControls}"></div>
